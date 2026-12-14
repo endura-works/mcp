@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // microtasks-mcp — let an AI app use the Microtasks board open in your browser.
-// stdio MCP on one side, ws://127.0.0.1:<port> to the tab on the other. Nothing
-// leaves this machine; the tab does all the work against its own local board.
+// stdio MCP on one side, ws://127.0.0.1:<port> to the tab on the other. The pipe
+// itself contacts nothing else; the tab does all the work against its own board.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

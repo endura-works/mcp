@@ -5,13 +5,15 @@ export const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const INSTRUCTIONS = 'Microtasks is a task board: tasks break down into microtasks and, only where needed, nanotasks (three levels at most), '
   + 'shown as boxes joined by arrows, in spaces (Essential and projects). Read with get_board before changing; '
   + 'create a whole breakdown in one put_task with children; prefer two levels, a layer must be real work, never a heading; titles are at most 20 words, so put detail in note. '
+  + 'get_task lists a task\'s attached files; read them with get_file before working on it. '
   + 'Deletes go to the Recycle bin (restore_task brings them back). Results carry ids for the next call.';
 
 /** Map one tab result to an MCP CallToolResult. */
 export function toolResult(out) {
   if (out.ok) {
     const r = out.result || {};
-    return { content: [{ type: 'text', text: String(r.text ?? '') }], ...(r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? { structuredContent: r.data } : null) };
+    const img = r.image && typeof r.image.data === 'string' && typeof r.image.mimeType === 'string' ? [{ type: 'image', data: r.image.data, mimeType: r.image.mimeType }] : [];
+    return { content: [{ type: 'text', text: String(r.text ?? '') }, ...img], ...(r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? { structuredContent: r.data } : null) };
   }
   return { content: [{ type: 'text', text: out.error.message }], isError: true };
 }

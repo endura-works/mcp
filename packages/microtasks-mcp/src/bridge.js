@@ -2,6 +2,7 @@
 // knows no tools (the tab sends them in `hello`) and stores no tasks.
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
+import { readLocal } from './localfile.js';
 import { parse, isHello, isResult, welcome, refused, call as callMsg, ERR, REFUSED } from '../../protocol/protocol.js';
 
 export const GRACE_MS = 15000;    // after a paired tab drops: calls wait this long for it to come back
@@ -92,9 +93,18 @@ export class Bridge extends EventEmitter {
   }
 
   /** One tool call → { ok, result } | { ok:false, error }. Never throws. */
-  call(tool, input) {
-    if (this.blocked) return Promise.resolve({ ok: false, error: { code: ERR.no_tab, message: this.blocked } });
-    if (!this.tab && (!this.droppedAt || Date.now() - this.droppedAt > this.graceMs)) return Promise.resolve(this.noTab());
+  async call(tool, input) {
+    if (this.blocked) return { ok: false, error: { code: ERR.no_tab, message: this.blocked } };
+    const gone = () => !this.tab && (!this.droppedAt || Date.now() - this.droppedAt > this.graceMs);
+    if (gone()) return this.noTab();
+    // The tool takes a disk path in this key: the file goes to the tab in its place, read only when it can be used.
+    const key = this.tools.find(t => t.name === tool)?.localFile;
+    if (typeof key === 'string' && input && input[key] != null) {
+      if (this.readOnly) return { ok: false, error: { code: ERR.read_only, message: 'Microtasks is read-only for AI right now; the user can turn that off in Connect AI' } };
+      const r = await readLocal(input[key]); if (!r.ok) return r;
+      const { [key]: _, ...rest } = input; input = { ...rest, file: r.file };
+      if (gone()) return this.noTab();
+    }
     const msg = callMsg(`${this.session}:${++this.seq}`, tool, input || {});
     return new Promise(resolve => {
       const p = { msg, resolve, timer: null };

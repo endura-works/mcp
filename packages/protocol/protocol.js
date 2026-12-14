@@ -8,11 +8,13 @@
 //   pipe → tab   {v:1, type:'welcome', pipe, version}
 //            |   {v:1, type:'refused', reason:'paired_elsewhere'|'taken_over'|'version'}   then the pipe closes
 //   pipe → tab   {v:1, type:'call', id, tool, input}
-//   tab → pipe   {v:1, type:'result', id, ok:true, result:{text, data}}
+//   tab → pipe   {v:1, type:'result', id, ok:true, result:{text, data?, image?:{mimeType, data: base64}}}
 //            |   {v:1, type:'result', id, ok:false, error:{code, message}}
 //
 // A call id is unique per pipe session (`<session>:<seq>`). The tab remembers its
 // recent results by id, so a call re-sent after a reconnect never runs twice.
+// A tool in `hello` may carry `localFile: '<input key>'`: that input is a path on the pipe's
+// machine. The pipe reads the file and sends `file: {name, data: base64}` in the key's place.
 // No session, token or key is ever in a message.
 
 export const V = 1;

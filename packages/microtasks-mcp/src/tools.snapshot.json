@@ -25,7 +25,7 @@
     },
     {
       "name": "get_task",
-      "description": "Read one task: title, note, status, due date, parent, depth, space, group and direct children.",
+      "description": "Read one task: title, note, attached files (read them with get_file: a handoff or screenshot often holds the detail), status, due date, parent, depth, space, group and direct children; ref is its ID as people write it (KEY-N).",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -35,12 +35,139 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Task id."
+            "description": "Task id, or its KEY-N ref."
           }
         }
       },
       "annotations": {
         "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_file",
+      "description": "Read one of a task's attachments: a text file's content (at most 40000 characters a call; from continues) or an image. Other kinds (PDF, video, zip) can't be read. Names are in get_task.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "name"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Task id, or its KEY-N ref."
+          },
+          "name": {
+            "type": "string",
+            "description": "File name from get_task."
+          },
+          "from": {
+            "type": "integer",
+            "description": "Character to start at, for a long text file; default 0."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "put_file",
+      "description": "Attach one file to a task: either path (a file on this computer) or name and text (a text file you write). A taken name gets -2. Returns the link to put in the note.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Task id, or its KEY-N ref."
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path of the file to attach. Hidden files and folders are refused."
+          },
+          "name": {
+            "type": "string",
+            "description": "File name with its extension; with path, default its own."
+          },
+          "text": {
+            "type": "string",
+            "description": "The content of a text file."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "localFile": "path"
+    },
+    {
+      "name": "rename_file",
+      "description": "Rename an attachment; links to it in the note follow.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "name",
+          "to"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Task id, or its KEY-N ref."
+          },
+          "name": {
+            "type": "string",
+            "description": "File name from get_task."
+          },
+          "to": {
+            "type": "string",
+            "description": "The new name, with its extension."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_file",
+      "description": "Remove one attachment for good: there is no Recycle bin for files. Only when the user asked for it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "name"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Task id, or its KEY-N ref."
+          },
+          "name": {
+            "type": "string",
+            "description": "File name from get_task."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
         "openWorldHint": false
       }
     },
@@ -229,6 +356,38 @@
       }
     },
     {
+      "name": "relate",
+      "description": "Mark two tasks of one space as related (a dashed line, an arrow at each end), or unrelate them with on: false. Only tasks in different trees (a tree: a root and everything under it, already linked by the breakdown); any depth, frames and their tasks too; at most 20 per task. Making one tree part of another removes the related links between them. Related ids show in get_board and get_task.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "type": "string",
+            "description": "Task id, or its KEY-N ref."
+          },
+          "b": {
+            "type": "string",
+            "description": "The other task id, or its KEY-N ref."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "false removes the link; default true."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "put_group",
       "description": "Create a group (no id) or edit one: a named dashed box round root tasks of one space, filed in a channel. tasks replaces its membership; the app stacks them in the order sent, so send them in reading order.",
       "inputSchema": {
@@ -268,7 +427,7 @@
     },
     {
       "name": "arrange",
-      "description": "Tidy boxes already on the board: a task's tree, a group (its trees stacked) or a whole space (groups side by side). Re-fits title widths (one line to ~55 characters, else two), children line up in columns, long lists hang below. Never needed after your own writes: they are arranged already.",
+      "description": "Tidy boxes already on the board: a task's tree, a group (its trees stacked) or a whole space (groups side by side). Re-fits title widths (one line to ~55 characters, else two), children line up in columns, long lists hang below (a top task's note pinned under it, left of its line). Never needed after your own writes: they are arranged already.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -377,7 +536,7 @@
     },
     {
       "name": "put_project",
-      "description": "Create a project space (no id) or rename one. At most 9 projects, names up to 20 characters.",
+      "description": "Create a project space (no id) or rename one. At most 50 projects, names up to 20 characters.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
