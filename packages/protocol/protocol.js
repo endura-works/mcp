@@ -2,7 +2,7 @@
 // later the cloud relay) and the product's open browser tab. Product-neutral:
 // Microtasks speaks it now, Trail later. The tab holds every tool; a pipe only
 // carries these envelopes. Copied, not published: each package bundles this file
-// and the app keeps the same definition (shared/tasks/75-agent.js, its header).
+// and the app's own notes (shared/tasks/75-agent.js) point here.
 //
 //   tab → pipe   {v:1, type:'hello', app, tools:[{name, description, inputSchema, annotations?}], readOnly, takeover?}
 //   pipe → tab   {v:1, type:'welcome', pipe, version}
@@ -25,6 +25,7 @@ export const ERR = Object.freeze({
   unknown_tool: 'unknown_tool',
   invalid: 'invalid',          // the tool refused its input; the message says how to fix the call
   read_only: 'read_only',      // the user turned writes off for AI
+  not_allowed: 'not_allowed',  // the user has not switched this tool on
   internal: 'internal',        // the tool failed inside the app
   no_tab: 'no_tab',            // pipe only: no tab paired
   timeout: 'timeout',          // pipe only: the tab never answered
