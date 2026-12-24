@@ -25,7 +25,6 @@ export const ERR = Object.freeze({
   unknown_tool: 'unknown_tool',
   invalid: 'invalid',          // the tool refused its input; the message says how to fix the call
   read_only: 'read_only',      // the user turned writes off for AI
-  not_allowed: 'not_allowed',  // the user has not switched this tool on
   internal: 'internal',        // the tool failed inside the app
   no_tab: 'no_tab',            // pipe only: no tab paired
   timeout: 'timeout',          // pipe only: the tab never answered
